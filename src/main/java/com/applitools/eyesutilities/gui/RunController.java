@@ -1,6 +1,7 @@
 package com.applitools.eyesutilities.gui;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -50,24 +51,38 @@ final class RunController {
     RunState snapshot() { return state_.get(); }
     RunStream stream() { return stream_; }
 
-    String start(UtilityRequest req) {
+    String start(UtilityRequest req) throws IOException {
         UtilityCommand command = UtilityCommand.fromId(req.command);
-        List<String> args = UtilityRequestTranslator.toArgs(command, req);
+        Uploads uploads = Uploads.write(command, req.files);
+        boolean handedOff = false;
+        try {
+            List<String> args = UtilityRequestTranslator.toArgs(command, req, uploads.paths());
 
-        RunState.Running running = new RunState.Running(command.id);
-        // Race-safe transition: only one caller can win; a stale Done is replaced atomically.
-        while (true) {
-            RunState current = state_.get();
-            if (current instanceof RunState.Running) throw new RunInProgressException();
-            if (state_.compareAndSet(current, running)) break;
+            RunState.Running running = new RunState.Running(command.id);
+            // Race-safe transition: only one caller can win; a stale Done is replaced atomically.
+            while (true) {
+                RunState current = state_.get();
+                if (current instanceof RunState.Running) throw new RunInProgressException();
+                if (state_.compareAndSet(current, running)) break;
+            }
+            AtomicBoolean cancelled = new AtomicBoolean(false);
+            currentCancel_.set(cancelled);
+            stream_.resetReplay();
+            // Emitted before the HTTP response returns, so the page can enter "running" from the stream.
+            stream_.emit(new SseEvent.RunStarted(running.runId, command.id));
+            runExecutor_.submit(() -> {
+                try {
+                    execute(command, args, req.key, running, cancelled);
+                } finally {
+                    uploads.close();
+                }
+            });
+            handedOff = true;
+            return running.runId;
+        } finally {
+            // Rejected before the run began (bad request, run in progress): nothing will use the files.
+            if (!handedOff) uploads.close();
         }
-        AtomicBoolean cancelled = new AtomicBoolean(false);
-        currentCancel_.set(cancelled);
-        stream_.resetReplay();
-        // Emitted before the HTTP response returns, so the page can enter "running" from the stream.
-        stream_.emit(new SseEvent.RunStarted(running.runId, command.id));
-        runExecutor_.submit(() -> execute(command, args, req.key, running, cancelled));
-        return running.runId;
     }
 
     /** Stops the child. A merge/copy/delete it already sent to the server is not rolled back. */

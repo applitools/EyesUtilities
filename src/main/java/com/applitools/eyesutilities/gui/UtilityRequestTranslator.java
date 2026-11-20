@@ -2,6 +2,7 @@ package com.applitools.eyesutilities.gui;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -20,6 +21,11 @@ final class UtilityRequestTranslator {
     private UtilityRequestTranslator() {}
 
     static List<String> toArgs(UtilityCommand command, UtilityRequest req) {
+        return toArgs(command, req, Collections.<String, Path>emptyMap());
+    }
+
+    /** @param files flag → path of a file the page uploaded, already written by {@link Uploads}. */
+    static List<String> toArgs(UtilityCommand command, UtilityRequest req, Map<String, Path> files) {
         Map<String, Object> values = req.values == null ? Collections.<String, Object>emptyMap() : req.values;
         List<String> urls = req.urls == null ? Collections.<String>emptyList() : req.urls;
         String key = textValue(req.key);
@@ -28,7 +34,7 @@ final class UtilityRequestTranslator {
                     + (command.keyKind == UtilityCommand.KeyKind.VIEW_KEY ? "an Applitools view key." : "an Applitools API key."));
         }
         rejectUnknownFlags(command, values);
-        requireFlags(command, values);
+        requireFlags(command, values, files);
         requireResultSource(command, values, urls);
 
         List<String> args = new ArrayList<>(command.commandTokens());
@@ -40,6 +46,12 @@ final class UtilityRequestTranslator {
         }
         for (String flag : command.booleanFlags) {
             if (Boolean.TRUE.equals(values.get(flag))) args.add("-" + flag);
+        }
+        for (String flag : command.fileFlags) {
+            Path path = files.get(flag);
+            if (path == null) continue;
+            args.add("-" + flag);
+            args.add(toArgsFileLine(flag, path.toString()));
         }
         args.add("-k");
         args.add(toArgsFileLine("k", key));
@@ -58,9 +70,11 @@ final class UtilityRequestTranslator {
         }
     }
 
-    private static void requireFlags(UtilityCommand command, Map<String, Object> values) {
+    private static void requireFlags(UtilityCommand command, Map<String, Object> values, Map<String, Path> files) {
         for (String flag : command.requiredFlags) {
-            if (textValue(values.get(flag)).isEmpty()) {
+            if (command.fileFlags.contains(flag)) {
+                if (!files.containsKey(flag)) throw new InvalidRequestException(command.id + " requires a file for -" + flag + ".");
+            } else if (textValue(values.get(flag)).isEmpty()) {
                 throw new InvalidRequestException(command.id + " requires -" + flag + ".");
             }
         }

@@ -2,7 +2,10 @@ package com.applitools.eyesutilities.gui;
 
 import org.junit.Test;
 
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -143,6 +146,29 @@ public class UtilityRequestTranslatorTest {
     public void shouldRequireTeamIdForRemoveUserSoItNeverPromptsForOrgWideRemoval() {
         assertThrows(InvalidRequestException.class,
                 () -> args(UtilityCommand.ADMIN_REMOVE_USER, req(values("or", "org1", "ri", "a@b.com"))));
+    }
+
+    @Test
+    public void shouldEmitUploadedFilePathAndNoHeaderFlag() {
+        Path upload = Paths.get("/tmp/eyesutilities-upload-1/f/renames.csv");
+        List<String> a = UtilityRequestTranslator.toArgs(UtilityCommand.RENAME_TESTS,
+                req(values("nh", true, "r", "report.csv")), Collections.singletonMap("f", upload));
+        assertEquals("renameTests", a.get(0));
+        assertEquals(upload.toString(), a.get(a.indexOf("-f") + 1));
+        assertEquals("report.csv", a.get(a.indexOf("-r") + 1));
+        assertTrue(a.contains("-nh"));
+    }
+
+    @Test
+    public void shouldRequireAnUploadedFileForRenameTests() {
+        assertThrows(InvalidRequestException.class, () -> args(UtilityCommand.RENAME_TESTS, req(values("nh", true))));
+    }
+
+    @Test
+    public void shouldRejectATypedPathForAFileFlag() {
+        // The page can't name a file on disk for -f; only an upload the server wrote itself.
+        assertThrows(InvalidRequestException.class,
+                () -> args(UtilityCommand.RENAME_TESTS, req(values("f", "/etc/passwd"))));
     }
 
     @Test

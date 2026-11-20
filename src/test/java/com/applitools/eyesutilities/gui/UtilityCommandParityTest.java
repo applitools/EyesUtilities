@@ -8,6 +8,7 @@ import com.applitools.eyesutilities.commands.DownloadDiffs;
 import com.applitools.eyesutilities.commands.DownloadImages;
 import com.applitools.eyesutilities.commands.MergeBranch;
 import com.applitools.eyesutilities.commands.Playback;
+import com.applitools.eyesutilities.commands.RenameTests;
 import com.applitools.eyesutilities.commands.Report;
 import com.beust.jcommander.JCommander;
 import com.beust.jcommander.ParameterDescription;
@@ -37,6 +38,7 @@ public class UtilityCommandParityTest {
         for (UtilityCommand command : UtilityCommand.values()) {
             Set<String> unknown = new HashSet<>(command.valueFlags);
             unknown.addAll(command.booleanFlags);
+            unknown.addAll(command.fileFlags);
             unknown.add(KEY_FLAG);
             unknown.removeAll(shortNames(real.get(command)));
             assertEquals(command.id + " allowlists flags the command doesn't define", Collections.emptySet(), unknown);
@@ -53,6 +55,7 @@ public class UtilityCommandParityTest {
         m.put(UtilityCommand.MERGE, jc(new MergeBranch()));
         m.put(UtilityCommand.COPY_BASELINES, jc(new CopyBaseline()));
         m.put(UtilityCommand.DELETE_BASELINES, jc(new DeleteBaselines()));
+        m.put(UtilityCommand.RENAME_TESTS, jc(new RenameTests()));
         Field field = Admin.class.getDeclaredField("jc");
         field.setAccessible(true);
         Map<String, JCommander> admin = ((JCommander) field.get(new Admin())).getCommands();

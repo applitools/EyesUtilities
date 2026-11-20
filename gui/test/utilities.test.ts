@@ -1,5 +1,5 @@
 import { findUtility } from "../src/lib/utilitiesSchema";
-import { EMPTY_FORM, countSetOptions, listMissingRequired, parseResultUrls, toUtilityPayload } from "../src/lib/utilities";
+import { EMPTY_FORM, countSetOptions, listMissingRequired, loadForms, parseResultUrls, saveForms, toUtilityPayload } from "../src/lib/utilities";
 
 const DIFFS = findUtility("diffs");
 const MERGE = findUtility("merge");
@@ -60,6 +60,34 @@ describe("toUtilityPayload", () => {
 
   it("should send no result URLs for utilities that take none", () => {
     expect(toUtilityPayload(MERGE, { values: { s: "x" }, urlsText: URL_A }, KEYS).urls).toEqual([]);
+  });
+});
+
+describe("file fields", () => {
+  const RENAME = findUtility("renameTests");
+  const CSV = { name: "renames.csv", content: "a,b,c\n" };
+
+  it("should send a picked file under files, not values", () => {
+    const payload = toUtilityPayload(RENAME, { values: { f: CSV, nh: true }, urlsText: "" }, KEYS);
+    expect(payload.files).toEqual({ f: CSV });
+    expect(payload.values).toEqual({ nh: true });
+  });
+
+  it("should ignore a typed path saved by an older version", () => {
+    const payload = toUtilityPayload(RENAME, { values: { f: "/Users/me/renames.csv" }, urlsText: "" }, KEYS);
+    expect(payload.files).toEqual({});
+    expect(payload.values).toEqual({});
+  });
+
+  it("should list the file as missing until one is picked", () => {
+    expect(listMissingRequired(RENAME, { values: { f: "/old/path.csv" }, urlsText: "" }, KEYS)).toEqual(["CSV file"]);
+    expect(listMissingRequired(RENAME, { values: { f: CSV }, urlsText: "" }, KEYS)).toEqual([]);
+  });
+
+  it("should leave picked files out of saved forms", () => {
+    localStorage.clear();
+    saveForms({ renameTests: { values: { f: CSV, r: "report.csv" }, urlsText: "" } });
+    expect(loadForms()).toEqual({ renameTests: { values: { r: "report.csv" }, urlsText: "" } });
   });
 });
 

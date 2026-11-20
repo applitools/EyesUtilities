@@ -399,6 +399,46 @@ Syntax:
 + Optional parameters:
     + `-as [url]` - Applitools alternative server, default: eyes.applitools.com
 
+### Rename tests
+Bulk-rename tests from a CSV file. Each row renames one test:
+
+| Column | Value |
+| --- | --- |
+| 1 | Current (old) test name |
+| 2 | New test name |
+| 3 | App name |
+
+By default the first row is treated as a header and skipped. Names are matched exactly; quote a name that contains a comma (`"Login, happy path"`).
+Every row is validated before anything is renamed. A row whose app or test can't be found is reported and skipped, and the remaining rows still run.
+
+Example CSV:
+```
+oldName,newName,appName
+Login test,Login - happy path,Checkout Web
+"Cart, empty",Cart - empty state,Checkout Web
+```
+
+With `-r [reportFile]`, a CSV report is written after the run: the same rows plus a `Status` column holding `Succeeded` or `Failed: <reason>`. It keeps the input's header row (or has none, with `-nh`). The report is valid input, since the extra column is ignored, so its failed rows can be filtered out and run again.
+
+Example report:
+```
+oldName,newName,appName,Status
+Login test,Login - happy path,Checkout Web,Succeeded
+"Cart, empty",Cart - empty state,Checkout Web,Failed: test not found
+```
+
+Syntax:
+> java -jar EyesUtilities.jar renameTests -k [apiKey] -f [csvFile]
+
++ Required parameters:
+    + `-k [apiKey]` - API key with read AND write permissions.
+    + `-f [csvFile]` - Path to the CSV file
++ Optional parameters:
+    + `-nh` - The CSV file has no header row; the first row is a rename too
+    + `-r [reportFile]` - Write a CSV report of each row's result (input columns plus a Status column)
+    + `-as [url]` - Applitools alternative server, default: eyes.applitools.com
+    + `-dv` - Disable SSL certificate check and ignore possible errors. Note that using this flag is unsecured and dangerous.
+
 ### Proxy server settings
 By default, EyesUtilities will use proxy defined on system level. No additional configuration is needed. 
 

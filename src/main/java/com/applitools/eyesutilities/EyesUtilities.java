@@ -11,6 +11,7 @@ import com.applitools.eyesutilities.commands.DownloadImages;
 import com.applitools.eyesutilities.commands.MergeBranch;
 import com.applitools.eyesutilities.commands.Parse;
 import com.applitools.eyesutilities.commands.Playback;
+import com.applitools.eyesutilities.commands.RenameTests;
 import com.applitools.eyesutilities.commands.Report;
 import com.applitools.eyesutilities.gui.GuiServer;
 import com.beust.jcommander.JCommander;
@@ -20,7 +21,7 @@ import java.util.Arrays;
 
 @Parameters(commandDescription = "A 'swiss knife' made to get advanced functionality out of Applitools API")
 public class EyesUtilities {
-    private static final String cur_ver = "1.7.0";
+    private static final String cur_ver = "1.8.0";
     private static final String GUI_FLAG = "--gui";
     private static final int USAGE_ERROR_EXIT_CODE = 2;
     private Parse parser = new Parse();
@@ -30,6 +31,7 @@ public class EyesUtilities {
     private MergeBranch mergeBranch = new MergeBranch();
     private CopyBaseline copyBaselines = new CopyBaseline();
     private DeleteBaselines deleteBaselines = new DeleteBaselines();
+    private RenameTests renameTests = new RenameTests();
     private AnimatedDiffs animatedDiffs = new AnimatedDiffs();
     private Playback playback = new Playback();
     private Admin admin = new Admin();
@@ -86,6 +88,7 @@ public class EyesUtilities {
         jc.addCommand("merge", mergeBranch);
         jc.addCommand("copyBaselines", copyBaselines);
         jc.addCommand("deleteBaselines", deleteBaselines);
+        jc.addCommand("renameTests", renameTests);
         jc.addCommand("anidiffs", animatedDiffs);
         jc.addCommand("playback", playback);
         jc.addCommand("admin", admin);
