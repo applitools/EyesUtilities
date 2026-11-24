@@ -14,6 +14,7 @@ public class User {
     HashMap<String, Object> plgSettings;
     boolean mustShowConsent;
     boolean isHidden;
+    String[] administeredOrgIds;
 
     public User() {
     }
@@ -104,6 +105,14 @@ public class User {
 
     public void setIsHidden(boolean isHidden) {
         this.isHidden = isHidden;
+    }
+
+    public String[] getAdministeredOrgIds() {
+        return administeredOrgIds;
+    }
+
+    public void setAdministeredOrgIds(String[] administeredOrgIds) {
+        this.administeredOrgIds = administeredOrgIds;
     }
 
 }
