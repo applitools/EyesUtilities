@@ -4,7 +4,7 @@
   <groupId>com.applitools.eyesutilities</groupId>
   <artifactId>EyesUtilities</artifactId>
   <name>eyes-utilities</name>
-  <version>1.7.0</version>
+  <version>1.8.0</version>
   <url>http://maven.apache.org</url>
   <build>
     <finalName>../jars/${project.artifactId}_${project.version}</finalName>

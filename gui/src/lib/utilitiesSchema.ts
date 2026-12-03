@@ -1,4 +1,5 @@
-export type UtilityFieldType = "text" | "number" | "checkbox";
+/** "file": picked with the system file dialog; its contents are uploaded with the run. */
+export type UtilityFieldType = "text" | "number" | "checkbox" | "file";
 
 export type UtilityKeyKind = "view" | "api";
 
@@ -10,6 +11,8 @@ export interface UtilityField {
   help: string;
   /** A sample value, shown lightly highlighted under the field so users see the expected shape. */
   example: string;
+  /** File fields only: the file dialog's type filter, e.g. ".csv". */
+  accept?: string;
 }
 
 export interface UtilitySpec {
@@ -169,6 +172,28 @@ export const UTILITIES: UtilitySpec[] = [
       { flag: "bld", label: "Baseline ids", type: "text", help: "Comma-separated baseline ids.", example: "5f1e2d3c4b5a6978,5f1e2d3c4b5a6979" },
     ],
     optional: [SERVER, DISABLE_SSL],
+  },
+  {
+    id: "renameTests", label: "Rename tests", group: "baselines", keyKind: "api", acceptsResultUrls: false, isDestructive: true,
+    description: "Bulk-rename tests from a CSV file. Columns: old test name, new test name, app name.",
+    required: [
+      { flag: "f", label: "CSV file", type: "file", accept: ".csv,text/csv",
+        help: "Choose the CSV file. Each row: old test name, new test name, app name. Quote names that contain commas.",
+        example: "renames.csv" },
+    ],
+    optional: [
+      { flag: "nh", label: "No header row", type: "checkbox",
+        help: "The CSV has no header row, so its first row is a rename too. By default the first row is skipped as a header.",
+        example: "-nh" },
+      { flag: "r", label: "Write report", type: "checkbox",
+        help: "Write a CSV report of each row's result to rename-report.csv in Downloads/EyesUtilities: the input columns plus a Status column (Succeeded, or Failed: reason).",
+        example: "-r" },
+      { flag: "rf", label: "Report file", type: "text",
+        help: "Write the report to this file instead of rename-report.csv (turns the report on). A relative path is saved under Downloads/EyesUtilities.",
+        example: "renames-2026-12.csv" },
+      SERVER,
+      DISABLE_SSL,
+    ],
   },
   {
     id: "admin.getTeams", label: "Get teams", group: "admin", keyKind: "api", acceptsResultUrls: false,

@@ -99,6 +99,30 @@ public class RunControllerTest {
     }
 
     @Test
+    public void shouldPassTheUploadedFileAndDeleteItAfterTheRun() throws Exception {
+        List<String> passedArgs = new CopyOnWriteArrayList<>();
+        RunController c = controller((argsFile, dir) -> {
+            passedArgs.addAll(Files.readAllLines(argsFile));
+            return standIn(null).launch(argsFile, dir);
+        });
+        c.start(renameRequest());
+        awaitDone(c);
+        Path upload = Paths.get(passedArgs.get(passedArgs.indexOf("-f") + 1));
+        assertEquals("renames.csv", upload.getFileName().toString());
+        assertFalse(Files.exists(upload));
+    }
+
+    @Test
+    public void shouldDeleteTheUploadWhenTheRequestIsRejected() throws Exception {
+        RunController c = controller(standIn(null));
+        UtilityRequest r = renameRequest();
+        r.values.put("bld", "not-an-option");
+        int before = uploadDirs();
+        assertThrows(InvalidRequestException.class, () -> c.start(r));
+        assertEquals(before, uploadDirs());
+    }
+
+    @Test
     public void shouldRejectInvalidRequestBeforeStarting() {
         RunController c = controller(standIn(null));
         UtilityRequest r = diffsRequest();
@@ -119,6 +143,25 @@ public class RunControllerTest {
         r.urls = Collections.singletonList(RESULT_URL);
         r.key = VIEW_KEY;
         return r;
+    }
+
+    private static UtilityRequest renameRequest() {
+        UtilityRequest r = new UtilityRequest();
+        r.command = "renameTests";
+        r.values = new HashMap<>();
+        r.urls = Collections.emptyList();
+        r.key = VIEW_KEY;
+        UtilityRequest.UploadedFile f = new UtilityRequest.UploadedFile();
+        f.name = "renames.csv";
+        f.content = "Login,Sign in,Checkout Web\n";
+        r.files = Collections.singletonMap("f", f);
+        return r;
+    }
+
+    private static int uploadDirs() throws java.io.IOException {
+        try (java.util.stream.Stream<Path> s = Files.list(Paths.get(System.getProperty("java.io.tmpdir")))) {
+            return (int) s.filter(p -> p.getFileName().toString().startsWith("eyesutilities-upload-")).count();
+        }
     }
 
     /** Runs UtilityStandInMain in a real child JVM, as the production launcher runs EyesUtilities. */

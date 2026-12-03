@@ -29,6 +29,9 @@ enum UtilityCommand {
             flags("s", "t", "an", "li", "as"), flags("dv"), flags("t")),
     DELETE_BASELINES("deleteBaselines", KeyKind.API_KEY, false,
             flags("bld", "as"), flags("dv"), flags("bld")),
+    // -f is a file picked in the browser, never a typed path: see Uploads.
+    RENAME_TESTS("renameTests", KeyKind.API_KEY, false,
+            flags("rf", "as"), flags("nh", "r", "dv"), flags("f"), flags("f")),
     ADMIN_GET_TEAMS("admin.getTeams", KeyKind.API_KEY, false,
             flags("or"), flags(), flags("or")),
     ADMIN_ADD_TEAM("admin.addTeam", KeyKind.API_KEY, false,
@@ -55,15 +58,24 @@ enum UtilityCommand {
     final Set<String> valueFlags;
     final Set<String> booleanFlags;
     final Set<String> requiredFlags;
+    /** Flags whose value is a file uploaded from the page; the server supplies the path. */
+    final Set<String> fileFlags;
 
     UtilityCommand(String id, KeyKind keyKind, boolean acceptsResultUrls,
                    Set<String> valueFlags, Set<String> booleanFlags, Set<String> requiredFlags) {
+        this(id, keyKind, acceptsResultUrls, valueFlags, booleanFlags, requiredFlags, flags());
+    }
+
+    UtilityCommand(String id, KeyKind keyKind, boolean acceptsResultUrls,
+                   Set<String> valueFlags, Set<String> booleanFlags, Set<String> requiredFlags,
+                   Set<String> fileFlags) {
         this.id = id;
         this.keyKind = keyKind;
         this.acceptsResultUrls = acceptsResultUrls;
         this.valueFlags = valueFlags;
         this.booleanFlags = booleanFlags;
         this.requiredFlags = requiredFlags;
+        this.fileFlags = fileFlags;
     }
 
     static UtilityCommand fromId(String id) {

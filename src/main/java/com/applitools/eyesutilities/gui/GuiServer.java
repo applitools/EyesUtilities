@@ -35,7 +35,8 @@ public final class GuiServer {
     private static final int ANY_FREE_PORT = 0;
     private static final int DEFAULT_BACKLOG = 0;
     private static final int STOP_DELAY_SECONDS = 0;
-    private static final int MAX_BODY_BYTES = 64 * 1024;
+    // Room for an uploaded file (Uploads.MAX_FILE_CHARS) after JSON escaping and UTF-8 encoding.
+    private static final int MAX_BODY_BYTES = 16 * 1024 * 1024;
     private static final int NO_BODY = -1;
     private static final int STREAMING_BODY = 0;
     private static final String WEB_ROOT = "/web";
@@ -142,7 +143,15 @@ public final class GuiServer {
         byte[] body = readBody(exchange);
         if (body == null) { sendJson(exchange, 413, error("Request body too large.")); return; }
         UtilityRequest req = json_.readValue(body, UtilityRequest.class);
-        sendJson(exchange, 200, Collections.singletonMap("runId", controller_.start(req)));
+        String runId;
+        try {
+            runId = controller_.start(req);
+        } catch (IOException e) {
+            // Only the upload temp files touch the disk here; don't echo the path.
+            sendJson(exchange, 500, error("Could not save the uploaded file."));
+            return;
+        }
+        sendJson(exchange, 200, Collections.singletonMap("runId", runId));
     }
 
     private void openEventStream(HttpExchange exchange) throws IOException {

@@ -95,7 +95,57 @@ describe("App", () => {
     enterApiKey("api_key");
     fireEvent.change(screen.getByLabelText(/Source branch/), { target: { value: "feature/x" } });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "▶ Run Merge branch" })); });
-    expect(calls.find((c) => c.path.endsWith("/api/run"))?.body).toEqual({ command: "merge", values: { s: "feature/x" }, urls: [], key: "api_key" });
+    expect(calls.find((c) => c.path.endsWith("/api/run"))?.body).toEqual({ command: "merge", values: { s: "feature/x" }, urls: [], key: "api_key", files: {} });
+  });
+
+  async function pickCsv(content: string, name = "renames.csv") {
+    const file = new File([content], name, { type: "text/csv" });
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText(/CSV file/), { target: { files: [file] } });
+    });
+    // FileReader resolves on a later task.
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+  }
+
+  it("should offer a file picker for the rename CSV", async () => {
+    await renderApp();
+    selectUtility("renameTests");
+    expect(screen.getByLabelText(/CSV file/)).toHaveAttribute("type", "file");
+    expect(screen.getByRole("button", { name: "Choose file…" })).toBeInTheDocument();
+  });
+
+  it("should show the picked file's name", async () => {
+    await renderApp();
+    selectUtility("renameTests");
+    await pickCsv("Login,Sign in,Checkout Web\n", "my-renames.csv");
+    expect(screen.getByTestId("utility-f-name")).toHaveTextContent("my-renames.csv");
+    expect(screen.getByRole("button", { name: "Change file…" })).toBeInTheDocument();
+  });
+
+  it("should upload the picked file's contents when Run is clicked", async () => {
+    await renderApp();
+    selectUtility("renameTests");
+    enterApiKey("api_key");
+    await pickCsv("Login,Sign in,Checkout Web\n");
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "▶ Run Rename tests" })); });
+    expect(calls.find((c) => c.path.endsWith("/api/run"))?.body).toEqual({
+      command: "renameTests", values: {}, urls: [], key: "api_key",
+      files: { f: { name: "renames.csv", content: "Login,Sign in,Checkout Web\n" } },
+    });
+  });
+
+  it("should never write a picked file's contents to local storage", async () => {
+    await renderApp();
+    selectUtility("renameTests");
+    await pickCsv("Secret test,New,App\n");
+    expect(JSON.stringify({ ...localStorage })).not.toContain("Secret test");
+  });
+
+  it("should keep Run disabled until a CSV file is picked", async () => {
+    await renderApp();
+    selectUtility("renameTests");
+    enterApiKey("api_key");
+    expect(screen.getByRole("button", { name: "▶ Run Rename tests" })).toBeDisabled();
   });
 
   it("should never write a key to local storage", async () => {
