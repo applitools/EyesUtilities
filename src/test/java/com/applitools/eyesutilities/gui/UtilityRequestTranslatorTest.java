@@ -152,10 +152,11 @@ public class UtilityRequestTranslatorTest {
     public void shouldEmitUploadedFilePathAndNoHeaderFlag() {
         Path upload = Paths.get("/tmp/eyesutilities-upload-1/f/renames.csv");
         List<String> a = UtilityRequestTranslator.toArgs(UtilityCommand.RENAME_TESTS,
-                req(values("nh", true, "r", "report.csv")), Collections.singletonMap("f", upload));
+                req(values("nh", true, "r", true, "rf", "report.csv")), Collections.singletonMap("f", upload));
         assertEquals("renameTests", a.get(0));
         assertEquals(upload.toString(), a.get(a.indexOf("-f") + 1));
-        assertEquals("report.csv", a.get(a.indexOf("-r") + 1));
+        assertEquals("report.csv", a.get(a.indexOf("-rf") + 1));
+        assertTrue(a.contains("-r"));
         assertTrue(a.contains("-nh"));
     }
 

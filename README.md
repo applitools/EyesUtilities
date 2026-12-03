@@ -418,7 +418,7 @@ Login test,Login - happy path,Checkout Web
 "Cart, empty",Cart - empty state,Checkout Web
 ```
 
-With `-r [reportFile]`, a CSV report is written after the run: the same rows plus a `Status` column holding `Succeeded` or `Failed: <reason>`. It keeps the input's header row (or has none, with `-nh`). The report is valid input, since the extra column is ignored, so its failed rows can be filtered out and run again.
+With `-r`, a CSV report is written to `rename-report.csv` in the current folder after the run (use `-rf [reportFile]` to pick another file): the same rows plus a `Status` column holding `Succeeded` or `Failed: <reason>`. It keeps the input's header row (or has none, with `-nh`). The report is valid input, since the extra column is ignored, so its failed rows can be filtered out and run again.
 
 Example report:
 ```
@@ -435,7 +435,8 @@ Syntax:
     + `-f [csvFile]` - Path to the CSV file
 + Optional parameters:
     + `-nh` - The CSV file has no header row; the first row is a rename too
-    + `-r [reportFile]` - Write a CSV report of each row's result (input columns plus a Status column)
+    + `-r` - Write a CSV report of each row's result (input columns plus a Status column) to `rename-report.csv`
+    + `-rf [reportFile]` - Write the report to this file instead (implies `-r`)
     + `-as [url]` - Applitools alternative server, default: eyes.applitools.com
     + `-dv` - Disable SSL certificate check and ignore possible errors. Note that using this flag is unsecured and dangerous.
 

@@ -73,21 +73,15 @@ describe("file fields", () => {
     expect(payload.values).toEqual({ nh: true });
   });
 
-  it("should ignore a typed path saved by an older version", () => {
-    const payload = toUtilityPayload(RENAME, { values: { f: "/Users/me/renames.csv" }, urlsText: "" }, KEYS);
-    expect(payload.files).toEqual({});
-    expect(payload.values).toEqual({});
-  });
-
   it("should list the file as missing until one is picked", () => {
-    expect(listMissingRequired(RENAME, { values: { f: "/old/path.csv" }, urlsText: "" }, KEYS)).toEqual(["CSV file"]);
+    expect(listMissingRequired(RENAME, { values: {}, urlsText: "" }, KEYS)).toEqual(["CSV file"]);
     expect(listMissingRequired(RENAME, { values: { f: CSV }, urlsText: "" }, KEYS)).toEqual([]);
   });
 
   it("should leave picked files out of saved forms", () => {
     localStorage.clear();
-    saveForms({ renameTests: { values: { f: CSV, r: "report.csv" }, urlsText: "" } });
-    expect(loadForms()).toEqual({ renameTests: { values: { r: "report.csv" }, urlsText: "" } });
+    saveForms({ renameTests: { values: { f: CSV, rf: "report.csv" }, urlsText: "" } });
+    expect(loadForms()).toEqual({ renameTests: { values: { rf: "report.csv" }, urlsText: "" } });
   });
 });
 

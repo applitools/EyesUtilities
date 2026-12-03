@@ -107,7 +107,7 @@ describe("App", () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 0)); });
   }
 
-  it("should offer a file picker for the rename CSV instead of a text field", async () => {
+  it("should offer a file picker for the rename CSV", async () => {
     await renderApp();
     selectUtility("renameTests");
     expect(screen.getByLabelText(/CSV file/)).toHaveAttribute("type", "file");

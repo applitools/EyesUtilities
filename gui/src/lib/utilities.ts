@@ -51,7 +51,7 @@ export function isFile(value: UtilityValue | undefined): value is UtilityFile {
   return typeof value === "object" && value !== null && typeof value.content === "string";
 }
 
-/** A file field counts only once a file is picked; a stale typed path from an older version doesn't. */
+/** A file field counts only once a file is picked. */
 function isFieldSet(field: UtilityField, value: UtilityValue | undefined): boolean {
   if (field.type === "file") return isFile(value);
   if (isFile(value)) return false;

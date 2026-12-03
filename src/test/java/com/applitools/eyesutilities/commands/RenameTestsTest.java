@@ -8,6 +8,8 @@ import org.junit.rules.TemporaryFolder;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.Collections;
 
 import static org.junit.Assert.*;
@@ -34,7 +36,7 @@ public class RenameTestsTest {
     public void shouldRejectReportInMissingFolderBeforeRenaming() throws Exception {
         String report = new File(tmp.getRoot(), "missing/report.csv").getPath();
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> command("-k", "key", "-nh", "-f", csv().getPath(), "-r", report).run());
+                () -> command("-k", "key", "-nh", "-f", csv().getPath(), "-rf", report).run());
         assertTrue(e.getMessage().contains("Report folder does not exist"));
     }
 
@@ -42,7 +44,7 @@ public class RenameTestsTest {
     public void shouldRejectReportThatWouldOverwriteTheInput() throws Exception {
         String input = csv().getPath();
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> command("-k", "key", "-nh", "-f", input, "-r", input).run());
+                () -> command("-k", "key", "-nh", "-f", input, "-rf", input).run());
         assertTrue(e.getMessage().contains("must not be the input CSV"));
     }
 
@@ -50,7 +52,28 @@ public class RenameTestsTest {
     public void shouldRejectReportPathThatIsAFolder() throws Exception {
         String folder = tmp.newFolder("out").getPath();
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> command("-k", "key", "-nh", "-f", csv().getPath(), "-r", folder).run());
+                () -> command("-k", "key", "-nh", "-f", csv().getPath(), "-rf", folder).run());
         assertTrue(e.getMessage().contains("is a folder"));
+    }
+
+    @Test
+    public void shouldWriteNoReportByDefault() throws Exception {
+        File input = csv();
+        assertNull(command("-k", "key", "-f", input.getPath()).reportPath(input.toPath()));
+    }
+
+    @Test
+    public void shouldWriteTheReportToTheDefaultFileWithR() throws Exception {
+        File input = csv();
+        Path report = command("-k", "key", "-f", input.getPath(), "-r").reportPath(input.toPath());
+        assertEquals(Paths.get(RenameTests.DEFAULT_REPORT_FILE).toAbsolutePath().normalize(), report);
+    }
+
+    @Test
+    public void shouldWriteTheReportToTheGivenFileWithRf() throws Exception {
+        File input = csv();
+        File custom = new File(tmp.getRoot(), "custom.csv");
+        Path report = command("-k", "key", "-f", input.getPath(), "-rf", custom.getPath()).reportPath(input.toPath());
+        assertEquals(custom.toPath().toAbsolutePath().normalize(), report);
     }
 }

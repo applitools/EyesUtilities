@@ -22,7 +22,12 @@ public class RenameTests extends BaselineCommand {
     @Parameter(names = {"-nh", "-noHeader"}, description = "The CSV file has no header row; treat the first row as a rename.")
     private boolean noHeader = false;
 
-    @Parameter(names = {"-r", "-report"}, description = "Write a CSV report to this file: the input rows plus a Status column (Succeeded, or Failed: reason).")
+    static final String DEFAULT_REPORT_FILE = "rename-report.csv";
+
+    @Parameter(names = {"-r", "-report"}, description = "Write a CSV report to " + DEFAULT_REPORT_FILE + ": the input rows plus a Status column (Succeeded, or Failed: reason).")
+    private boolean report = false;
+
+    @Parameter(names = {"-rf", "-reportFile"}, description = "Write the report to this file instead of " + DEFAULT_REPORT_FILE + " (implies -r).")
     private String reportFile;
 
     @Override
@@ -32,7 +37,7 @@ public class RenameTests extends BaselineCommand {
             throw new IllegalArgumentException("CSV file not found: " + path.toAbsolutePath());
         }
         // Checked up front: a bad report path must not surface only after every rename has run.
-        Path reportPath = reportFile == null || reportFile.trim().isEmpty() ? null : checkReportPath(path, Paths.get(reportFile.trim()));
+        Path reportPath = reportPath(path);
 
         List<List<String>> rows;
         try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
@@ -63,6 +68,13 @@ public class RenameTests extends BaselineCommand {
             }
             System.out.println("Report written to " + reportPath);
         }
+    }
+
+    /** The checked report path, or null when no report was asked for. -rf alone turns the report on. */
+    Path reportPath(Path input) throws IOException {
+        boolean hasReportFile = reportFile != null && !reportFile.trim().isEmpty();
+        if (!report && !hasReportFile) return null;
+        return checkReportPath(input, Paths.get(hasReportFile ? reportFile.trim() : DEFAULT_REPORT_FILE));
     }
 
     private static Path checkReportPath(Path input, Path report) throws IOException {

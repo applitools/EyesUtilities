@@ -182,22 +182,42 @@ public class TestRenamerTest {
     }
 
     @Test
-    public void shouldPassNamesAndKeyAsQueryParameters() {
+    public void shouldSendLimitAndKeyAsQueryParameters() {
         renamer().renameAll(Collections.singletonList(rename("Login", "Sign in", "Checkout Web")));
-        assertEquals("Checkout Web", queries.get(0).get("isPartialName"));
-        assertEquals("Login", queries.get(1).get("isPartialName"));
+        assertEquals("1000", queries.get(0).get("limit"));
+        assertEquals("1000", queries.get(1).get("limit"));
         for (Map<String, String> q : queries) {
             assertEquals(KEY, q.get("apiKey"));
-            assertFalse(q.containsKey("accountId"));
         }
     }
 
     @Test
-    public void shouldLookUpEachAppOnlyOnce() {
+    public void shouldLoadTheAppListOnceForAllRows() {
         renamer().renameAll(Arrays.asList(
                 rename("Login", "Sign in", "Checkout Web"),
-                rename("Login", "Sign in 2", "Checkout Web")));
+                rename("Login", "Sign in 2", "Checkout Web v2"),
+                rename("Login", "Sign in 3", "Nope")));
         assertEquals(1, requests.stream().filter(r -> r.endsWith("/apps/query")).count());
+        assertTrue(requests.contains("GET /api/baselines/apps/other/scenarios/query"));
+    }
+
+    @Test
+    public void shouldRetryLoadingTheAppListAfterAFailure() {
+        server.removeContext("/");
+        int[] appQueries = {0};
+        server.createContext("/", ex -> {
+            if (ex.getRequestURI().getPath().endsWith("/apps/query") && appQueries[0]++ == 0) {
+                ex.sendResponseHeaders(503, -1);
+                ex.close();
+                return;
+            }
+            handle(ex);
+        });
+        TestRenamer.Summary s = renamer().renameAll(Arrays.asList(
+                rename("Login", "Sign in", "Checkout Web"),
+                rename("Login", "Sign in", "Checkout Web")));
+        assertTrue(s.failures.get(0).contains("HTTP 503"));
+        assertTrue(s.results.get(1).succeeded);
     }
 
     @Test
@@ -234,7 +254,22 @@ public class TestRenamerTest {
     }
 
     @Test
-    public void shouldFollowSkipToWhenAppIsNotOnFirstPage() {
+    public void shouldSearchEveryPageOfScenarios() {
+        scenariosResponse = "{\"scenarios\":[{\"id\":\"sc-9\",\"appId\":\"" + APP_ID + "\",\"name\":\"Other\"}],\"skipTo\":\"page2\"}";
+        server.removeContext("/");
+        server.createContext("/", ex -> {
+            if (ex.getRequestURI().getPath().endsWith("/scenarios/query") && ex.getRequestURI().getRawQuery().contains("skipTo=page2")) {
+                scenariosResponse = "{\"scenarios\":[{\"id\":\"sc-1\",\"appId\":\"" + APP_ID + "\",\"name\":\"Login\"}]}";
+            }
+            handle(ex);
+        });
+        TestRenamer.Summary s = renamer().renameAll(Collections.singletonList(rename("Login", "Sign in", "Checkout Web")));
+        assertEquals(1, s.renamed);
+        assertEquals("PUT /api/baselines/scenarios/sc-1", requests.get(requests.size() - 1));
+    }
+
+    @Test
+    public void shouldLoadEveryPageOfApps() {
         appsResponse = "{\"apps\":[{\"id\":\"other\",\"name\":\"Checkout Web v2\"}],\"skipTo\":\"Checkout Web v3\"}";
         server.removeContext("/");
         server.createContext("/", ex -> {

@@ -31,7 +31,7 @@ enum UtilityCommand {
             flags("bld", "as"), flags("dv"), flags("bld")),
     // -f is a file picked in the browser, never a typed path: see Uploads.
     RENAME_TESTS("renameTests", KeyKind.API_KEY, false,
-            flags("r", "as"), flags("nh", "dv"), flags("f"), flags("f")),
+            flags("rf", "as"), flags("nh", "r", "dv"), flags("f"), flags("f")),
     ADMIN_GET_TEAMS("admin.getTeams", KeyKind.API_KEY, false,
             flags("or"), flags(), flags("or")),
     ADMIN_ADD_TEAM("admin.addTeam", KeyKind.API_KEY, false,

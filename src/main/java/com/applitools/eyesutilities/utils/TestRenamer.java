@@ -25,9 +25,10 @@ import java.util.Map;
  * A failing row is reported and skipped; the remaining rows still run.
  */
 public class TestRenamer {
-    private static final int APPS_PAGE_SIZE = 30;
+    private static final int APPS_PAGE_SIZE = 1000;
     private static final int APPS_MAX_PAGES = 100;
     private static final int SCENARIOS_LIMIT = 1000;
+    private static final int SCENARIOS_MAX_PAGES = 100;
     private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
     private static final ObjectMapper mapper = new ObjectMapper();
 
@@ -75,8 +76,8 @@ public class TestRenamer {
     private final OkHttpClient client;
     private final HttpUrl baseUrl;
     private final String apiKey;
-    /** App name → app id, or null when the app wasn't found. */
-    private final Map<String, String> appIds = new HashMap<>();
+    /** App name → app id for every app of the account; null until loaded. */
+    private Map<String, String> appIds;
 
     public TestRenamer(String baseUrl, String apiKey) {
         this(new OkHttpClient(), baseUrl, apiKey);
@@ -178,39 +179,50 @@ public class TestRenamer {
     }
 
     private String findAppId(String appName) throws IOException {
-        if (appIds.containsKey(appName)) return appIds.get(appName);
+        if (appIds == null) appIds = loadAppIds();
+        return appIds.get(appName);
+    }
 
-        String found = null;
+    /**
+     * Fetches every app of the account, in large pages, into an app name → app id map that all rows
+     * look up. Only cached once fully loaded, so a failed load is retried by the next row.
+     */
+    private Map<String, String> loadAppIds() throws IOException {
+        Map<String, String> ids = new HashMap<>();
         String skipTo = null;
-        for (int page = 0; page < APPS_MAX_PAGES && found == null; page++) {
-            HttpUrl.Builder url = api("apps/query")
-                    .addQueryParameter("limit", String.valueOf(APPS_PAGE_SIZE))
-                    .addQueryParameter("isPartialName", appName);
+        for (int page = 0; page < APPS_MAX_PAGES; page++) {
+            HttpUrl.Builder url = api("apps/query").addQueryParameter("limit", String.valueOf(APPS_PAGE_SIZE));
             if (skipTo != null) url.addQueryParameter("skipTo", skipTo);
             JsonNode body = getJson(withAuth(url));
             for (JsonNode app : body.path("apps")) {
-                if (appName.equals(app.path("name").asText())) {
-                    found = app.path("id").asText();
-                    break;
-                }
+                String name = app.path("name").asText("");
+                String id = app.path("id").asText("");
+                // The first app wins if two share a name.
+                if (!name.isEmpty() && !id.isEmpty()) ids.putIfAbsent(name, id);
             }
             String next = body.path("skipTo").asText("");
             if (next.isEmpty() || next.equals(skipTo) || body.path("apps").size() == 0) break;
             skipTo = next;
         }
-        appIds.put(appName, found);
-        return found;
+        System.out.printf("Loaded %d app%s.%n", ids.size(), ids.size() == 1 ? "" : "s");
+        return ids;
     }
 
     private List<JsonNode> findScenarios(String appId, String testName) throws IOException {
-        HttpUrl.Builder url = api("apps").addPathSegment(appId).addPathSegments("scenarios/query")
-                .addQueryParameter("limit", String.valueOf(SCENARIOS_LIMIT))
-                .addQueryParameter("isPartialName", testName);
-        JsonNode body = getJson(withAuth(url));
+        // The app's whole scenario list is fetched (page by page) and filtered here by exact name.
         List<JsonNode> matches = new ArrayList<>();
-        for (JsonNode scenario : body.path("scenarios")) {
-            // isPartialName is a substring search; only rename exact matches.
-            if (testName.equals(scenario.path("name").asText())) matches.add(scenario);
+        String skipTo = null;
+        for (int page = 0; page < SCENARIOS_MAX_PAGES; page++) {
+            HttpUrl.Builder url = api("apps").addPathSegment(appId).addPathSegments("scenarios/query")
+                    .addQueryParameter("limit", String.valueOf(SCENARIOS_LIMIT));
+            if (skipTo != null) url.addQueryParameter("skipTo", skipTo);
+            JsonNode body = getJson(withAuth(url));
+            for (JsonNode scenario : body.path("scenarios")) {
+                if (testName.equals(scenario.path("name").asText())) matches.add(scenario);
+            }
+            String next = body.path("skipTo").asText("");
+            if (next.isEmpty() || next.equals(skipTo) || body.path("scenarios").size() == 0) break;
+            skipTo = next;
         }
         return matches;
     }
